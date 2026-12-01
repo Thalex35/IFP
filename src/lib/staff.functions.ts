@@ -1,0 +1,14 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveStaffRole } from "./staff-access";
+
+export const getStaffAccess = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId);
+    if (error) throw new Error("Could not verify staff access");
+    return { role: resolveStaffRole((data ?? []).map((r) => r.role)) };
+  });
